@@ -25,7 +25,8 @@ const corsHeaders = {
 const CLAUDE_MODEL = "claude-haiku-4-5-20251001";
 const CLAUDE_MAX_TOKENS = 600;   // cap chat responses
 const EMBED_MODEL = "text-embedding-3-small";
-const RETRIEVE_K = 6;
+const RETRIEVE_K = 8;
+const KEYWORD_PER_TERM = 2;      // chunks force-included per proper-noun in the question
 const CACHE_THRESHOLD = 0.95;
 const UCS_DAILY_LIMIT = 30;
 const NON_UCS_DAILY_LIMIT = 10;
@@ -88,6 +89,32 @@ function jsonOk(payload: Record<string, unknown>) {
     status: 200,
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
+}
+
+// -----------------------------------------------------------------------------
+// Pull proper-noun-ish tokens out of a question so we can force-include any
+// corpus chunk that literally mentions them. Catches the long-tail-entity case
+// where a famous figure (Kirov) drowns out a marginal one (Ryutin) in cosine
+// ranking. Conservative: capitalised, ≥4 chars, not a common stopword.
+const KEYWORD_STOPWORDS = new Set([
+  "What", "Why", "How", "When", "Where", "Who", "Which", "Whose",
+  "The", "This", "That", "These", "Those", "Their", "There",
+  "Russia", "Russian", "Soviet", "USSR", "Tsar", "Tsarist",
+  "Communist", "Bolshevik", "Bolsheviks",
+  "Part", "Spec", "AQA",
+]);
+function extractKeywords(question: string): string[] {
+  const matches = question.match(/\b[A-Z][a-zA-Z'-]{3,}\b/g) ?? [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const m of matches) {
+    if (KEYWORD_STOPWORDS.has(m)) continue;
+    const key = m.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(m);
+  }
+  return out;
 }
 
 // -----------------------------------------------------------------------------
@@ -274,10 +301,27 @@ serve(async (req) => {
     });
     if (searchErr) throw new Error(`Search failed: ${searchErr.message}`);
 
-    const contextText = (chunks ?? [])
-      .map((c: { source: string; content: string }, i: number) =>
-        `[Source ${i + 1}: ${c.source}]\n${c.content}`
-      )
+    type Chunk = { id: number; source: string; content: string };
+    const merged: Chunk[] = [...((chunks ?? []) as Chunk[])];
+    const seenIds = new Set<number>(merged.map((c) => c.id));
+
+    // Force-include chunks that literally mention rare proper nouns from the
+    // question (e.g. "Ryutin" in a Ryutin-vs-Kirov question).
+    for (const term of extractKeywords(message)) {
+      const { data: kwChunks } = await sb
+        .from("potemkin_chunks")
+        .select("id, content, source")
+        .ilike("content", `%${term}%`)
+        .limit(KEYWORD_PER_TERM);
+      for (const c of (kwChunks ?? []) as Chunk[]) {
+        if (seenIds.has(c.id)) continue;
+        seenIds.add(c.id);
+        merged.push(c);
+      }
+    }
+
+    const contextText = merged
+      .map((c, i) => `[Source ${i + 1}: ${c.source}]\n${c.content}`)
       .join("\n\n---\n\n");
 
     // -----------------------------
