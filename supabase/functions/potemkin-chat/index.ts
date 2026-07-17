@@ -24,6 +24,12 @@ const corsHeaders = {
 
 const CLAUDE_MODEL = "claude-haiku-4-5-20251001";
 const CLAUDE_MAX_TOKENS = 600;   // cap chat responses
+const CLAUDE_MAX_TOKENS_CONCISE = 320;   // mobile: tighter cap for a small screen
+
+// Appended as a SEPARATE system block when the client sends `concise: true`
+// (the native app). Kept out of the cached SYSTEM_PROMPT block so the prompt
+// cache prefix stays byte-identical for web and mobile alike.
+const CONCISE_INSTRUCTION = `THIS STUDENT IS ON A PHONE. Override the length guidance above: prioritise brevity over detail. Answer in 1–2 short paragraphs, lead with the key point, and cut any throat-clearing. Stay accurate and grounded — brevity never means inventing or omitting a correction.`;
 const EMBED_MODEL = "text-embedding-3-small";
 const RETRIEVE_K = 8;
 const KEYWORD_PER_TERM = 2;      // chunks force-included per proper-noun in the question
@@ -141,7 +147,8 @@ interface ClaudeResponse {
 async function callClaude(
   anthropicKey: string,
   systemBlocks: Array<{ type: "text"; text: string; cache_control?: { type: "ephemeral" } }>,
-  messages: Array<{ role: "user" | "assistant"; content: string }>
+  messages: Array<{ role: "user" | "assistant"; content: string }>,
+  maxTokens: number = CLAUDE_MAX_TOKENS
 ): Promise<ClaudeResponse> {
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
@@ -152,7 +159,7 @@ async function callClaude(
     },
     body: JSON.stringify({
       model: CLAUDE_MODEL,
-      max_tokens: CLAUDE_MAX_TOKENS,
+      max_tokens: maxTokens,
       system: systemBlocks,
       messages,
     }),
@@ -207,7 +214,7 @@ serve(async (req) => {
   const userDailyLimit = isUcs ? UCS_DAILY_LIMIT : NON_UCS_DAILY_LIMIT;
 
   // Parse body
-  let body: { session_id?: string; message?: string };
+  let body: { session_id?: string; message?: string; concise?: boolean };
   try {
     body = await req.json();
   } catch {
@@ -215,6 +222,12 @@ serve(async (req) => {
   }
   const message = (body.message ?? "").trim();
   const sessionId = body.session_id;
+  // Native app sends concise:true for phone-sized answers. Absent on web.
+  const concise = body.concise === true;
+  // Cache concise (short) and full answers separately so a mobile short answer
+  // is never served to a web user, and vice versa. Rate limiting and usage stay
+  // on the shared "chat" skill so a user's daily quota spans both surfaces.
+  const cacheSkill = concise ? "chat_concise" : "chat";
   if (!message) return jsonError("Empty message", 400);
   if (message.length > 2000) return jsonError("Message too long (max 2000 chars)", 400);
   if (!sessionId || !/^[0-9a-f-]{36}$/i.test(sessionId)) {
@@ -252,7 +265,7 @@ serve(async (req) => {
     // -----------------------------
     const { data: cacheHits } = await sb.rpc("potemkin_cache_lookup", {
       query_embedding: queryEmbedding,
-      skill_in: "chat",
+      skill_in: cacheSkill,
       threshold: CACHE_THRESHOLD,
     });
 
@@ -341,7 +354,9 @@ serve(async (req) => {
     // Step 6: call Claude
     // -----------------------------
     const systemBlocks = [
-      // Persistent rules — cached across calls
+      // Persistent rules — cached across calls. MUST stay byte-identical for web
+      // and mobile so both share the same cache prefix; brevity is a separate
+      // block below, not a change here.
       {
         type: "text" as const,
         text: SYSTEM_PROMPT,
@@ -352,6 +367,10 @@ serve(async (req) => {
         type: "text" as const,
         text: `RETRIEVED SOURCE MATERIAL FROM AQA 7042 TEXTBOOKS AND READINGS:\n\n${contextText}`,
       },
+      // Mobile-only brevity nudge, appended after the cached prefix.
+      ...(concise
+        ? [{ type: "text" as const, text: CONCISE_INSTRUCTION }]
+        : []),
     ];
 
     const claudeMessages = [
@@ -362,7 +381,12 @@ serve(async (req) => {
       { role: "user" as const, content: message },
     ];
 
-    const claudeResponse = await callClaude(anthropicKey, systemBlocks, claudeMessages);
+    const claudeResponse = await callClaude(
+      anthropicKey,
+      systemBlocks,
+      claudeMessages,
+      concise ? CLAUDE_MAX_TOKENS_CONCISE : CLAUDE_MAX_TOKENS,
+    );
     const answerText = claudeResponse.content
       .filter((c) => c.type === "text")
       .map((c) => c.text ?? "")
@@ -398,7 +422,7 @@ serve(async (req) => {
       question_text: message,
       question_embedding: queryEmbedding,
       answer: answerText,
-      skill: "chat",
+      skill: cacheSkill,
       hits: 0,
     });
 
