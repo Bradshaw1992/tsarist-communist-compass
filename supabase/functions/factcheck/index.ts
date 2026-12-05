@@ -24,7 +24,7 @@ const corsHeaders = {
 };
 
 const PRIMARY_MODEL = "claude-haiku-4-5-20251001";
-const FALLBACK_MODELS = ["claude-sonnet-4-5-20250929", "claude-sonnet-4-20250514"];
+const FALLBACK_MODELS = ["claude-sonnet-4-5-20250929"];
 const EMBED_MODEL = "text-embedding-3-small";
 
 const MAX_ESSAY_CHARS = 12_000;      // ~2,000 words — a full essay plus slack

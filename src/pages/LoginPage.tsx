@@ -406,6 +406,14 @@ const LoginPage = () => {
         </CardContent>
       </Card>
       </div>
+
+      <p className="mt-8 text-center text-[11px] text-muted-foreground">
+        By signing in you agree to how we handle your information — see our{" "}
+        <Link to="/privacy" className="underline underline-offset-2">
+          privacy policy
+        </Link>
+        .
+      </p>
     </div>
   );
 };

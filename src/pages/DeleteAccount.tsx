@@ -89,6 +89,29 @@ export default function DeleteAccount() {
             no account and stores no personal data in the first place.
           </p>
 
+          <h2>Delete specific data without closing your account</h2>
+          <p>
+            Prefer to keep your account but remove some of your data &mdash;
+            for example your conversations with the AI study tutor
+            (&ldquo;Potemkin&rdquo;) or your revision history? You don&rsquo;t
+            have to delete your whole account. Email us and tell us what to
+            remove:
+          </p>
+          <ul>
+            <li>
+              Email{" "}
+              <a href="mailto:support@tsarist-communist-russia-1h.co.uk?subject=Delete%20specific%20data">
+                support@tsarist-communist-russia-1h.co.uk
+              </a>{" "}
+              from the email address you use to sign in, and describe which
+              data you want deleted.
+            </li>
+          </ul>
+          <p>
+            We action these requests within <strong>30 days</strong>. Your
+            account stays open and the rest of your data is kept.
+          </p>
+
           <h2>Questions</h2>
           <p>
             For anything else, contact{" "}

@@ -12,6 +12,7 @@ import { TopNav } from "@/components/TopNav";
 import { PotemkinChat } from "@/components/PotemkinChat";
 import { ExtractsUpdatedAnnouncement } from "@/components/ExtractsUpdatedAnnouncement";
 import { YearGroupPrompt } from "@/components/YearGroupPrompt";
+import { SiteFooter } from "@/components/SiteFooter";
 
 export function AppShell() {
   return (
@@ -19,6 +20,7 @@ export function AppShell() {
       <AnonymousBanner />
       <TopNav />
       <Outlet />
+      <SiteFooter />
       <PotemkinChat />
       <ExtractsUpdatedAnnouncement />
       <YearGroupPrompt />

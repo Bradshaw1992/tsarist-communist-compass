@@ -44,8 +44,10 @@ export default function Privacy() {
           <p>
             Russia Revision is built and run by <strong>Tom Bradshaw</strong>, an
             independent developer in the UK, who is the <strong>data controller</strong>{" "}
-            for the personal information described here. For any privacy question,
-            or to exercise your rights, contact{" "}
+            for the personal information described here. We are registered with the
+            UK Information Commissioner's Office, registration reference{" "}
+            <strong className="text-[#1c1a17]">ZC204987</strong>. For any privacy
+            question, or to exercise your rights, contact{" "}
             <a href="mailto:support@tsarist-communist-russia-1h.co.uk">
               support@tsarist-communist-russia-1h.co.uk
             </a>
@@ -258,7 +260,7 @@ export default function Privacy() {
           </p>
 
           <p className="mt-10 border-t border-[#e2dbcf] pt-6 text-sm text-[#5f5850]">
-            Russia Revision · Privacy Policy · last updated 19 July 2026 ·{" "}
+            Russia Revision · Privacy Policy · last updated 1 September 2026 ·{" "}
             <a href="mailto:support@tsarist-communist-russia-1h.co.uk">
               support@tsarist-communist-russia-1h.co.uk
             </a>

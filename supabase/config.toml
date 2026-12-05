@@ -17,3 +17,9 @@ verify_jwt = false
 
 [functions.stripe-webhook]
 verify_jwt = false
+
+[functions.factcheck-search]
+verify_jwt = false
+
+[functions.pob]
+verify_jwt = false

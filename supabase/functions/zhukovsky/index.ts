@@ -27,7 +27,7 @@ const corsHeaders = {
 };
 
 const PRIMARY_MODEL = "claude-haiku-4-5-20251001";
-const FALLBACK_MODELS = ["claude-sonnet-4-5-20250929", "claude-sonnet-4-20250514"];
+const FALLBACK_MODELS = ["claude-sonnet-4-5-20250929"];
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX = 15;
 const FREE_CAP_PENCE = 2.5;         // free accounts: 2.5p/day of AI (chat + marking share this)

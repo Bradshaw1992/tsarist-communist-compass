@@ -6,6 +6,11 @@
   command = "(npx playwright install chromium || true) && npm run build"
   publish = "dist"
 
+# Stated explicitly rather than relying on the default, so a scheduled function
+# that silently fails to deploy isn't the first thing anyone has to debug.
+[functions]
+  directory = "netlify/functions"
+
 [[redirects]]
   from = "/*"
   to = "/index.html"
