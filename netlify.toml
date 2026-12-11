@@ -6,10 +6,28 @@
   command = "(npx playwright install chromium || true) && npm run build"
   publish = "dist"
 
+# Stated explicitly rather than relying on the default, so a scheduled function
+# that silently fails to deploy isn't the first thing anyone has to debug.
+[functions]
+  directory = "netlify/functions"
+
 [[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200
+
+# Security headers on every response (audit 2026-12-10).
+# The CSP here only sets directives that cannot block the app's own loading
+# (no script-src / connect-src yet): it stops the site being framed, stops
+# <base> hijacking and plugins. A full script-src policy needs a browser test.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), geolocation=()"
+    Content-Security-Policy = "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
 
 # Prevent caching of HTML pages (JS/CSS assets have hashed filenames so they're fine)
 [[headers]]

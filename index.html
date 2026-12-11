@@ -20,7 +20,13 @@
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
-      gtag('config', 'G-X79CDG15K0', { anonymize_ip: true });
+      // After a Google or magic-link sign-in the URL fragment briefly holds
+      // session tokens. On that one page load, report the URL without it.
+      var gaConfig = { anonymize_ip: true };
+      if (/access_token|refresh_token|error_description/.test(location.hash)) {
+        gaConfig.page_location = location.origin + location.pathname + location.search;
+      }
+      gtag('config', 'G-X79CDG15K0', gaConfig);
     </script>
 
     <meta property="og:type" content="website" />

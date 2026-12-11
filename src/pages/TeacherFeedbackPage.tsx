@@ -36,13 +36,13 @@ interface FeedbackRow {
 type Filter = "unresolved" | "all";
 
 const TeacherFeedbackPage = () => {
-  const { isTeacher } = useAuth();
+  const { isAdmin } = useAuth();
   const [items, setItems] = useState<FeedbackRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<Filter>("unresolved");
 
   useEffect(() => {
-    if (!isTeacher) return;
+    if (!isAdmin) return;
     let cancelled = false;
 
     (async () => {
@@ -68,7 +68,7 @@ const TeacherFeedbackPage = () => {
     return () => {
       cancelled = true;
     };
-  }, [isTeacher, filter]);
+  }, [isAdmin, filter]);
 
   const markRead = async (id: string) => {
     const { error } = await supabase
@@ -101,12 +101,12 @@ const TeacherFeedbackPage = () => {
     }
   };
 
-  if (!isTeacher) {
+  if (!isAdmin) {
     return (
       <div className="mx-auto max-w-3xl px-6 py-20 text-center">
         <GraduationCap className="mx-auto mb-4 h-10 w-10 text-muted-foreground" />
         <p className="text-muted-foreground">
-          You don't have teacher access.
+          You don't have access to this page.
         </p>
         <Button asChild variant="outline" className="mt-4">
           <Link to="/">Back to Dashboard</Link>
